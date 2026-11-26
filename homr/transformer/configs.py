@@ -1,3 +1,4 @@
+# Modified by goldnead, 2026-11-26: opt-in per-note decoder confidence (--output-confidence), see NOTICE.
 import json
 import os
 from typing import Any
@@ -119,6 +120,9 @@ class Config:
         # creation, so it only pays off across many images. Set via the
         # --coreml-encoder CLI flag.
         self.use_coreml_encoder = False
+        # Opt-in (--output-confidence): the decoder reports its confidence per symbol, written as the
+        # `homr-conf` attribute of each <note>. Off by default: then nothing is computed or written.
+        self.output_confidence = False
 
         # Scheduled Sampling parameters
         self.scheduled_sampling_start_prob = 1.0

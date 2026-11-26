@@ -1,3 +1,4 @@
+# Modified by goldnead, 2026-11-26: opt-in per-note decoder confidence (--output-confidence), see NOTICE.
 # flake8: noqa: S101
 
 import math
@@ -1344,7 +1345,7 @@ def build_note_or_rest(
     build_slurs(note, slurs, slur_number)
     build_image_position(note, model_note)
     conf = getattr(model_note, "conf", None)
-    if conf:  # Messung: Konfidenz des Decoders je Kopf als Attribut (p=Wahrsch., m=Abstand zum Zweiten)
+    if conf:  # only with --output-confidence: `head:probability:margin;...`, 4 decimals, heads r p l a s o
         note.set("homr-conf", ";".join(f"{k}:{v[0]:.4f}:{v[1]:.4f}" for k, v in conf.items()))
 
     return note

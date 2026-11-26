@@ -1,3 +1,4 @@
+# Modified by goldnead, 2026-11-26: opt-in per-note decoder confidence (--output-confidence), see NOTICE.
 from typing import Any
 
 import numpy as np
@@ -123,20 +124,6 @@ class ScoreDecoder:
             slur_sample = np.array([[slursp[:, -1, :].argmax()]])
             position_sample = np.array([[positionsp[:, -1, :].argmax()]])
 
-            # Konfidenz (Messung): Wahrscheinlichkeit des gewaehlten Tokens und Abstand zum Zweiten, je Kopf.
-            # Aendert die Wahl nicht (argmax bleibt), nur zusaetzliche Werte am Symbol.
-            conf = {
-                name: _head_confidence(arr[:, -1, :])
-                for name, arr in (
-                    ("r", rhythmsp),
-                    ("p", pitchsp),
-                    ("l", liftsp),
-                    ("a", articulationsp),
-                    ("s", slursp),
-                    ("o", positionsp),
-                )
-            }
-
             lift_token = detokenize(lift_sample, self.inv_lift_vocab)
             pitch_token = detokenize(pitch_sample, self.inv_pitch_vocab)
             rhythm_token = detokenize(rhythm_sample, self.inv_rhythm_vocab)
@@ -156,7 +143,17 @@ class ScoreDecoder:
                 position=position_token[0],
                 coordinates=attention,
             )
-            symbol.conf = conf  # type: ignore[attr-defined]
+            if self.config.output_confidence:
+                # Only reads the logits; the token choice above stays the plain argmax.
+                # Without the switch nothing is computed and the symbol carries no confidence.
+                symbol.conf = {  # type: ignore[attr-defined]
+                    "r": _head_confidence(rhythmsp[:, -1, :]),
+                    "p": _head_confidence(pitchsp[:, -1, :]),
+                    "l": _head_confidence(liftsp[:, -1, :]),
+                    "a": _head_confidence(articulationsp[:, -1, :]),
+                    "s": _head_confidence(slursp[:, -1, :]),
+                    "o": _head_confidence(positionsp[:, -1, :]),
+                }
             symbols.append(symbol)
 
             out_lift = np.concatenate((out_lift, lift_sample), axis=-1)
@@ -196,7 +193,7 @@ class ScoreDecoder:
 
 
 def _head_confidence(row: NDArray) -> tuple[float, float]:
-    """(Wahrscheinlichkeit des argmax, Abstand zum Zweiten) aus den Rohwerten eines Kopfes (Softmax, stabil)."""
+    """(probability of the argmax token, margin to the runner-up) of one decoder head, from its raw logits (stable softmax)."""
     x = np.asarray(row, dtype=np.float64).reshape(-1)
     e = np.exp(x - x.max())
     p = e / e.sum()

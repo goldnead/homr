@@ -1,0 +1,14 @@
+Modification notice (AGPL-3.0 section 5a)
+
+This is a modified version of homr (https://github.com/liebharc/homr), based on upstream commit
+412ec80a2f08d42f42416e84b6bbd213055c74df ("Faster staff detection").
+
+Modified by goldnead, 2026-11-26:
+  * New opt-in switch --output-confidence (Config.output_confidence, ProcessingConfig.output_confidence). With it the decoder
+    computes the softmax probability of the chosen token and its margin to the runner-up for each head, and every <note>
+    gets the attribute homr-conf="r:0.9987:0.9971;p:...;l:...;a:...;s:...;o:..." (r rhythm, p pitch, l lift, a articulation,
+    s slur/beam, o position; probability:margin with 4 decimals). The token choice (greedy argmax) is unchanged.
+  * Without the switch (the default) nothing is computed or written: the output is identical to upstream 412ec80.
+
+Changed files: homr/main.py, homr/music_xml_generator.py, homr/transformer/configs.py, homr/transformer/decoder_inference.py.
+This repository is the source offer for the modified version run by choirlive (AGPL-3.0 section 13).

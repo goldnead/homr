@@ -1,3 +1,4 @@
+# Modified by goldnead, 2026-11-26: opt-in per-note decoder confidence (--output-confidence), see NOTICE.
 import argparse
 import glob
 import os
@@ -185,6 +186,8 @@ class ProcessingConfig:
     # Only helps across many images (slow one-time MLProgram compile).
     coreml_encoder: bool
     title_detection: bool
+    # Opt-in (--output-confidence): write the decoder confidence of each note as `homr-conf`
+    output_confidence: bool = False
 
 
 def process_image(
@@ -225,6 +228,7 @@ def process_image(
         transformer_config = Config()
         transformer_config.use_gpu_inference = config.transformer_use_gpu
         transformer_config.use_coreml_encoder = config.coreml_encoder
+        transformer_config.output_confidence = config.output_confidence
 
         result_staffs = parse_staffs(
             debug,
@@ -528,6 +532,12 @@ def main() -> None:
     parser.add_argument(
         "--no-title", action="store_true", help="Don't detect title for faster inference"
     )
+    parser.add_argument(
+        "--output-confidence",
+        action="store_true",
+        help="Writes the decoder confidence of each note as the attribute homr-conf "
+        + "(see NOTICE for the format). Off by default: then nothing is computed or written.",
+    )
 
     args = parser.parse_args()
 
@@ -564,6 +574,7 @@ def main() -> None:
         segnet_use_gpu,
         coreml_encoder,
         not args.no_title,
+        args.output_confidence,
     )
 
     xml_generator_args = XmlGeneratorArguments(
