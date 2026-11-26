@@ -1343,6 +1343,9 @@ def build_note_or_rest(
     build_articulations(note, model_note.articulation, tuplet_mark if is_tuplet else "", state)
     build_slurs(note, slurs, slur_number)
     build_image_position(note, model_note)
+    conf = getattr(model_note, "conf", None)
+    if conf:  # Messung: Konfidenz des Decoders je Kopf als Attribut (p=Wahrsch., m=Abstand zum Zweiten)
+        note.set("homr-conf", ";".join(f"{k}:{v[0]:.4f}:{v[1]:.4f}" for k, v in conf.items()))
 
     return note
 

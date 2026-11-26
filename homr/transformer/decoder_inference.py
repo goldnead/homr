@@ -123,6 +123,20 @@ class ScoreDecoder:
             slur_sample = np.array([[slursp[:, -1, :].argmax()]])
             position_sample = np.array([[positionsp[:, -1, :].argmax()]])
 
+            # Konfidenz (Messung): Wahrscheinlichkeit des gewaehlten Tokens und Abstand zum Zweiten, je Kopf.
+            # Aendert die Wahl nicht (argmax bleibt), nur zusaetzliche Werte am Symbol.
+            conf = {
+                name: _head_confidence(arr[:, -1, :])
+                for name, arr in (
+                    ("r", rhythmsp),
+                    ("p", pitchsp),
+                    ("l", liftsp),
+                    ("a", articulationsp),
+                    ("s", slursp),
+                    ("o", positionsp),
+                )
+            }
+
             lift_token = detokenize(lift_sample, self.inv_lift_vocab)
             pitch_token = detokenize(pitch_sample, self.inv_pitch_vocab)
             rhythm_token = detokenize(rhythm_sample, self.inv_rhythm_vocab)
@@ -142,6 +156,7 @@ class ScoreDecoder:
                 position=position_token[0],
                 coordinates=attention,
             )
+            symbol.conf = conf  # type: ignore[attr-defined]
             symbols.append(symbol)
 
             out_lift = np.concatenate((out_lift, lift_sample), axis=-1)
@@ -178,6 +193,17 @@ class ScoreDecoder:
             input_names.append(f"cache_in{i}")
             output_names.append(f"cache_out{i}")
         return cache, input_names, output_names
+
+
+def _head_confidence(row: NDArray) -> tuple[float, float]:
+    """(Wahrscheinlichkeit des argmax, Abstand zum Zweiten) aus den Rohwerten eines Kopfes (Softmax, stabil)."""
+    x = np.asarray(row, dtype=np.float64).reshape(-1)
+    e = np.exp(x - x.max())
+    p = e / e.sum()
+    if p.size < 2:  # noqa: PLR2004
+        return 1.0, 1.0
+    top2 = np.partition(p, -2)[-2:]
+    return float(top2[1]), float(top2[1] - top2[0])
 
 
 def detokenize(tokens: NDArray, vocab: dict[int, str]) -> list[str]:
